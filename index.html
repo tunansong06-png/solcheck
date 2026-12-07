@@ -168,6 +168,41 @@
       </div>
     </section>
 
+    <!-- Live Long-Tail Survival & Market Study (Analytics & Media Panel) -->
+    <section class="card study-card" style="margin-bottom:28px;">
+      <div class="feeds-header" style="margin-bottom:12px;">
+        <div>
+          <p class="eyebrow" style="margin-bottom:4px;">Live Long-Tail Research Snapshot</p>
+          <h2 style="margin:0;font-size:20px;">Solana Launchpad Survival vs. Established Trending Pools</h2>
+          <p class="card-hint" style="margin-top:4px;">Real-time comparison computed live from CoinGecko / GeckoTerminal <code>new_pools</code> vs <code>trending_pools</code>.</p>
+        </div>
+        <button type="button" id="btn-export-study" class="btn-ghost">Copy Research Markdown</button>
+      </div>
+      <div class="metrics-grid" id="study-metrics">
+        <div class="metric">
+          <span class="m-label">New Pools Median Liq</span>
+          <strong id="st-new-liq">--</strong>
+          <span class="m-sub" id="st-thin-pct">Calculating...</span>
+        </div>
+        <div class="metric">
+          <span class="m-label">Trending Median Liq</span>
+          <strong id="st-trend-liq">--</strong>
+          <span class="m-sub" id="st-liq-gap">Depth multiple</span>
+        </div>
+        <div class="metric">
+          <span class="m-label">New Pools Buy Share</span>
+          <strong id="st-new-buy">--</strong>
+          <span class="m-sub">24h buys / total txns</span>
+        </div>
+        <div class="metric">
+          <span class="m-label">High-Risk New Pools</span>
+          <strong id="st-risk-pct">--</strong>
+          <span class="m-sub">Under $10K liquidity</span>
+        </div>
+      </div>
+      <p class="verdict-summary" id="study-insight" style="margin:0;">Computing live Solana long-tail insight from CoinGecko DEX feeds...</p>
+    </section>
+
     <!-- Live Long-Tail Discovery Feeds -->
     <section class="feeds-section">
       <div class="feeds-header">

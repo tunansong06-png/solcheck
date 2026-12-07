@@ -493,4 +493,76 @@ document.addEventListener("DOMContentLoaded", () => {
       setTimeout(() => { $("btn-copy-link").textContent = "Copy Share Link"; }, 1400);
     });
   });
+
+  // Load Live Long-Tail Survival Research Study (New Pools vs Trending Pools)
+  loadLongTailStudy();
+
+  $("btn-export-study").addEventListener("click", () => {
+    const md = state.lastStudyMarkdown || "# Solana Long-Tail Study\nLoading...";
+    navigator.clipboard.writeText(md).then(() => {
+      $("btn-export-study").textContent = "Copied Markdown!";
+      setTimeout(() => { $("btn-export-study").textContent = "Copy Research Markdown"; }, 1500);
+    });
+  });
 });
+
+function median(nums) {
+  if (!nums.length) return 0;
+  const s = [...nums].sort((a, b) => a - b);
+  const mid = Math.floor(s.length / 2);
+  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+}
+
+async function loadLongTailStudy() {
+  try {
+    const [trRes, nwRes] = await Promise.all([
+      fetch(`${GT_BASE}/trending_pools?page=1`, { headers: { Accept: "application/json" } }),
+      fetch(`${GT_BASE}/new_pools?page=1`, { headers: { Accept: "application/json" } })
+    ]);
+    const trPools = (await trRes.json()).data || [];
+    const nwPools = (await nwRes.json()).data || [];
+    if (!trPools.length || !nwPools.length) return;
+
+    const trLiqs = trPools.map(p => Number(p.attributes?.reserve_in_usd || 0));
+    const nwLiqs = nwPools.map(p => Number(p.attributes?.reserve_in_usd || 0));
+    const medTrend = median(trLiqs);
+    const medNew = median(nwLiqs);
+    const under10k = nwLiqs.filter(x => x < 10000).length;
+    const riskPct = Math.round((under10k / nwLiqs.length) * 100);
+
+    let nwBuys = 0, nwTx = 0;
+    for (const p of nwPools) {
+      const b = Number(p.attributes?.transactions?.h24?.buys || 0);
+      const s = Number(p.attributes?.transactions?.h24?.sells || 0);
+      nwBuys += b;
+      nwTx += b + s;
+    }
+    const buyPct = nwTx > 0 ? Math.round((nwBuys / nwTx) * 100) : 50;
+    const gap = medNew > 0 ? (medTrend / medNew).toFixed(1) : "100+";
+
+    $("st-new-liq").textContent = fmtUsd(medNew);
+    $("st-thin-pct").textContent = `${nwPools.length} fresh pools sampled`;
+    $("st-trend-liq").textContent = fmtUsd(medTrend);
+    $("st-liq-gap").textContent = `${gap}x deeper than new pools`;
+    $("st-new-buy").textContent = `${buyPct}%`;
+    $("st-risk-pct").textContent = `${riskPct}%`;
+    $("st-risk-pct").style.color = riskPct >= 60 ? "var(--red)" : "var(--amber)";
+
+    const insight = `Live CoinGecko DEX snapshot: ${riskPct}% of the latest ${nwPools.length} newly launched Solana pools have under $10K liquidity (median ${fmtUsd(medNew)}), compared to ${fmtUsd(medTrend)} median liquidity across trending pools (${gap}x deeper). Even a $500 swap into a median new pool faces severe AMM price impact unless pre-checked.`;
+    $("study-insight").textContent = insight;
+
+    state.lastStudyMarkdown = [
+      `# Solana Long-Tail Liquidity Snapshot (Live via SolCheck + CoinGecko API)`,
+      ``,
+      `- **Timestamp:** ${new Date().toISOString()}`,
+      `- **Trending Pools Median Liquidity (${trPools.length} pools):** ${fmtUsd(medTrend)}`,
+      `- **Newly Launched Pools Median Liquidity (${nwPools.length} pools):** ${fmtUsd(medNew)} (${gap}x shallower)`,
+      `- **Fresh Pools Under $10K Liquidity (High Slippage Risk):** ${riskPct}% (${under10k}/${nwPools.length})`,
+      `- **24h Buy Share on Fresh Pools:** ${buyPct}%`,
+      ``,
+      `> ${insight}`,
+      ``,
+      `Explore live: https://solcheck-2y0.pages.dev`
+    ].join("\n");
+  } catch {}
+}
