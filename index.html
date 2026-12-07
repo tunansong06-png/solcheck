@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SolCheck — 3-Second Solana Long-Tail Token Safety &amp; Slippage Companion</title>
+  <meta name="description" content="Paste any Solana token mint or pick a live trending pool. SolCheck combines CoinGecko &amp; GeckoTerminal DEX data with live Solana Mainnet RPC authority checks into an instant Green/Amber/Red verdict before you swap." />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-dot">S</span>
+        <span class="brand-name">SolCheck</span>
+        <span class="pill-live" id="sol-ticker">SOL Loading...</span>
+      </div>
+      <div class="top-meta">
+        <span>Powered by <strong>CoinGecko API</strong> &amp; <strong>Solana RPC</strong></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <p class="eyebrow">Solana Long-Tail Consumer Guard</p>
+      <h1>Check any Solana token in 3 seconds before you swap.</h1>
+      <p class="subhead">
+        Long-tail tokens move fast — thin pools, hidden freeze authorities, and lopsided sell pressure hide behind green candles.
+        Paste any Solana mint address below or tap a live pool to get a plain-English safety score, live OHLCV chart, and real trade-size slippage estimate.
+      </p>
+
+      <form id="search-form" class="search-bar">
+        <input
+          type="text"
+          id="mint-input"
+          placeholder="Paste Solana token mint address (e.g. DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263)..."
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button type="submit" class="btn-primary" id="btn-inspect">Check Token</button>
+      </form>
+
+      <div class="quick-mints">
+        <span class="quick-label">Quick examples:</span>
+        <button type="button" class="chip" data-mint="JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN">JUP</button>
+        <button type="button" class="chip" data-mint="DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263">BONK</button>
+        <button type="button" class="chip" data-mint="4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R">RAY</button>
+        <button type="button" class="chip" data-mint="EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm">WIF</button>
+        <button type="button" class="chip" data-mint="jtojtomepa8beP8AuQc6eXt5FriJwfFMwQx2v2f9mCL">JTO</button>
+      </div>
+    </section>
+
+    <!-- Main Result Card -->
+    <section id="result-section" class="result-grid">
+      <div class="card verdict-card">
+        <div class="verdict-top">
+          <div>
+            <div class="token-title-row">
+              <h2 id="token-name">Loading live Solana token...</h2>
+              <span class="verdict-badge" id="verdict-badge">--</span>
+            </div>
+            <p class="mint-mono" id="token-mint-display">--</p>
+          </div>
+          <div class="score-ring" id="score-ring">
+            <strong id="score-number">--</strong>
+            <span>/ 100</span>
+          </div>
+        </div>
+
+        <p class="verdict-summary" id="verdict-summary">Fetching live CoinGecko DEX liquidity and Solana on-chain authority data...</p>
+
+        <div class="metrics-grid">
+          <div class="metric">
+            <span class="m-label">Spot Price</span>
+            <strong id="m-price">--</strong>
+            <span class="m-sub" id="m-change">--</span>
+          </div>
+          <div class="metric">
+            <span class="m-label">Top Pool Liquidity</span>
+            <strong id="m-liq">--</strong>
+            <span class="m-sub" id="m-dex">--</span>
+          </div>
+          <div class="metric">
+            <span class="m-label">24h Volume</span>
+            <strong id="m-vol">--</strong>
+            <span class="m-sub" id="m-vol-ratio">--</span>
+          </div>
+          <div class="metric">
+            <span class="m-label">24h Buy / Sell Txns</span>
+            <strong id="m-txns">--</strong>
+            <span class="m-sub" id="m-age">--</span>
+          </div>
+        </div>
+
+        <div class="chart-wrap">
+          <div class="chart-header">
+            <span>24h Hourly Price Action (Live CoinGecko / GeckoTerminal OHLCV)</span>
+            <span id="chart-range" class="muted-mono">--</span>
+          </div>
+          <canvas id="price-chart" width="640" height="170"></canvas>
+        </div>
+
+        <div class="checks-wrap">
+          <h3>6-Point Consumer Safety &amp; On-Chain Audit</h3>
+          <div id="checks-list" class="checks-list"></div>
+        </div>
+      </div>
+
+      <!-- Right Column: Swap Impact Simulator + Actions -->
+      <div class="side-stack">
+        <div class="card sim-card">
+          <h3>Before-You-Swap Impact Simulator</h3>
+          <p class="card-hint">Estimate real AMM price impact against live pool reserves before sending a transaction.</p>
+
+          <div class="sim-controls">
+            <label for="trade-usd">Planned Trade Size (USD)</label>
+            <div class="sim-amount-row">
+              <input type="range" id="trade-slider" min="25" max="10000" step="25" value="500" />
+              <strong id="trade-usd-label">$500</strong>
+            </div>
+            <div class="preset-amounts">
+              <button type="button" class="chip-sm" data-amt="50">$50</button>
+              <button type="button" class="chip-sm active" data-amt="500">$500</button>
+              <button type="button" class="chip-sm" data-amt="2000">$2,000</button>
+              <button type="button" class="chip-sm" data-amt="5000">$5,000</button>
+            </div>
+          </div>
+
+          <div class="sim-results">
+            <div class="sim-row">
+              <span>Est. Tokens Received</span>
+              <strong id="sim-tokens">--</strong>
+            </div>
+            <div class="sim-row">
+              <span>Est. AMM Price Impact</span>
+              <strong id="sim-impact">--</strong>
+            </div>
+            <div class="sim-row">
+              <span>Est. Slippage Cost</span>
+              <strong id="sim-loss">--</strong>
+            </div>
+            <div class="sim-row">
+              <span>Execution Advice</span>
+              <strong id="sim-advice">--</strong>
+            </div>
+          </div>
+
+          <div class="action-buttons">
+            <a id="btn-jup" class="btn-primary full-width" href="https://jup.ag" target="_blank" rel="noopener">Open Safe Swap on Jupiter ↗</a>
+            <div class="btn-row-2">
+              <button type="button" id="btn-copy-link" class="btn-ghost">Copy Share Link</button>
+              <a id="btn-explorer" class="btn-ghost" href="https://solscan.io" target="_blank" rel="noopener">View on Solscan ↗</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="card chain-card">
+          <h3>Live Solana Mainnet RPC Check</h3>
+          <p class="card-hint">Queried directly from Solana Mainnet RPC (<code>solana-rpc.publicnode.com</code>) — zero third-party trust.</p>
+          <div id="solana-rpc-box" class="rpc-grid">
+            <div class="rpc-row"><span>Mint Authority</span><strong id="rpc-mint-auth">Checking...</strong></div>
+            <div class="rpc-row"><span>Freeze Authority</span><strong id="rpc-freeze-auth">Checking...</strong></div>
+            <div class="rpc-row"><span>Top-10 Holder Share</span><strong id="rpc-top10">Checking...</strong></div>
+            <div class="rpc-row"><span>Decimals / Supply</span><strong id="rpc-supply">Checking...</strong></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Long-Tail Discovery Feeds -->
+    <section class="feeds-section">
+      <div class="feeds-header">
+        <div>
+          <h2>Live Solana Long-Tail Pulse</h2>
+          <p class="card-hint">Click any live trending or newly launched Solana pool below to run an instant 3-second SolCheck audit.</p>
+        </div>
+        <div class="feed-tabs">
+          <button type="button" class="chip active" data-feed="trending">Trending Pools</button>
+          <button type="button" class="chip" data-feed="new">Newly Launched Pools</button>
+          <button type="button" class="chip" id="btn-refresh-feeds">↻ Refresh Live</button>
+        </div>
+      </div>
+      <div id="pool-feed-grid" class="pool-feed-grid"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>SolCheck — Built for the CoinGecko × Superteam Long Tail Solana Hackathon</span>
+      <span>100% client-side · Live CoinGecko API + GeckoTerminal DEX + Solana Mainnet RPC</span>
+    </div>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>
